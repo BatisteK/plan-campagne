@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan campagne EIGS’Calibur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work tool for a student union team, practical with a medieval wink
+   IDEA the organiser's floor plan pinned on the BDE board, shared live like a tournament ground everyone can redraw
+   PICTURE the architect plan of the forum with draggable, resizable activity footprints, and the parvis on a 1 m grid
+   COLOUR the list's bordeaux #6b1e2e and beige of their fiche template, gold rules, three category hues
+   TYPE Source Serif 4 (close to the template's Georgia) + Inter
+   LAYOUT slim bordeaux bar, controls, plan left and selection right; stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f1,#15100f);--ink:light-dark(#22161a,#f2e8de);--muted:light-dark(#6b5853,#bba99d);--bord:light-dark(#6b1e2e,#e08a9b);--gold:light-dark(#a87a1f,#e0b45a);--panel:light-dark(#f3e8da,#231a18);--line:light-dark(#dccab4,#3b2d29);--floor:light-dark(#ffffff,#1d1614);--warn:light-dark(#c62828,#ff7b72)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.1;letter-spacing:-.01em;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+button,input,select{font:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:#6b1e2e;color:#fbefe6;border-bottom:4px solid #c9a227;padding:14px 0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(24px,3vw,32px)}
+.pill{font-size:14px;padding:4px 12px;border-radius:14px;border:1px solid #c9a227;color:#fbefe6;white-space:nowrap}
+.pill.ro{border-color:#ffb4a8;color:#ffd9d2}
+.tool{padding:18px 0 40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-bottom:14px}
+.seg{display:flex;border:1.5px solid var(--bord);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 18px;border:0;background:transparent;color:var(--bord);font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bord);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--floor);color:var(--ink);cursor:pointer;font-weight:500}
+.chips button[aria-pressed=true]{border-color:var(--gold);background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.num{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+.num input{width:5.4em;min-height:44px;padding:0 8px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--floor);color:var(--ink)}
+.dims{display:flex;gap:10px;align-items:end}
+.dims[hidden]{display:none}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--floor);color:var(--ink);cursor:pointer}
+.btn:hover,.chips button:hover{border-color:var(--gold)}
+.btn:disabled,.chips button:disabled,select:disabled,input:disabled{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.figs{overflow-x:auto;border-radius:12px}
+.fig{position:relative;min-height:300px;background:var(--panel);border:1px solid var(--line);border-radius:12px;touch-action:pan-x pan-y}
+.fig.wide{min-width:700px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.fig svg text{paint-order:stroke;stroke:var(--floor);stroke-width:3px;font-family:Inter,sans-serif}
+.it{cursor:grab;touch-action:none}.it:active{cursor:grabbing}
+.rh{cursor:nwse-resize;touch-action:none}
+:root[data-theme=dark] .bgimg{filter:invert(.9) hue-rotate(180deg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bgimg{filter:invert(.9) hue-rotate(180deg)}}
+.hint{font-size:13px;color:var(--muted);margin:8px 2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:6px}
+.legend span::before,.dot{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:6px;vertical-align:-1px;flex:none}
+aside{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{font-size:20px;margin-bottom:8px}
+.card p{margin:.4em 0}
+.card ul{margin:.4em 0;padding-left:1.1em}
+.sizes{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.meta{font-size:14px;color:var(--muted)}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.warn{color:var(--warn);font-weight:600}
+.ok{color:var(--gold);font-weight:600}
+.lh{font-size:19px;margin:18px 0 4px}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:0 24px}
+.row{display:flex;gap:8px;align-items:center;min-height:50px;border-top:1px solid var(--line);font-size:15px}
+.row .sz{font-size:13px;color:var(--muted);white-space:nowrap}
+.row select{margin-left:auto;min-height:40px;padding:0 6px;border:1.5px solid var(--line);border-radius:8px;background:var(--floor);color:var(--ink);font-size:15px}
+.row.out{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Plan EIGS’Calibur</h1>
+  <span class="pill" id="status" role="status">Connexion…</span>
+</div></header>
+
+<main class="tool"><div class="wrap">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Lieu" id="zones"></div>
+    <div class="chips" id="presets" role="group" aria-label="Mise en place"></div>
+    <button class="btn" id="reset" type="button">Revenir à la mise en place</button>
+    <div class="dims">
+      <label class="num" for="dimL">Longueur (m)<input id="dimL" type="number" min="5" max="150" step="0.5"></label>
+      <label class="num" for="dimW">Largeur (m)<input id="dimW" type="number" min="5" max="150" step="0.5"></label>
+    </div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="figs"><div class="fig" id="fig"><svg id="plan" role="group" aria-label="Plan à l’échelle"></svg></div></div>
+      <p class="hint">Glisse un bloc pour le déplacer, tire son coin doré pour changer sa taille, R pour le pivoter.</p>
+      <div class="legend" id="legend"></div>
+      <h3 class="lh">Où placer chaque activité</h3>
+      <div class="list" id="list"></div>
+    </div>
+    <aside>
+      <div class="card" id="sel"></div>
+      <div class="card" id="checks"></div>
+    </aside>
+  </div>
+</div></main>
+
+<script>
+{
+const CAT={combat:{n:'Combat et course',c:'#9b2c3f'},prec:{n:'Précision',c:'#2f5d8a'},calme:{n:'Stand calme',c:'#b07a1c'},rep:{n:'Repère du bâtiment',c:'#8a817c'}};
+const Z={forum:{n:'Forum',L:60.49,W:31.35,real:1},parvis:{n:'Parvis',L:40,W:22}};
+const RG={"img":"forum.png","view":[5.74,0,51.02,31.35],"floor":[[17.21,1.72],[24.51,0.0],[28.57,7.46],[38.93,0.0],[46.72,0.0],[50.08,5.82],[51.84,4.71],[53.28,5.74],[56.15,11.68],[56.15,30.12],[53.28,30.12],[46.52,27.38],[41.19,27.38],[34.26,30.12],[24.59,30.25],[8.81,30.25],[10.04,28.28],[6.15,22.95],[6.15,20.0],[22.34,10.98]],"fix":[["le bloc sanitaires et escalier nord",[[31.64,8.07],[32.87,7.46],[39.96,3.48],[43.44,10.25],[44.06,12.09],[40.98,12.7],[36.07,13.44],[32.38,10.74]]],["le bloc sanitaires sud et ascenseur",[[12.91,18.85],[14.96,18.32],[22.13,15.04],[24.18,18.73],[17.7,22.42],[15.57,23.77],[14.14,21.31]]],["la structure le long des sanitaires",[[41.84,6.19],[44.34,6.19],[44.34,10.25],[41.84,10.25]]],["un banc autour d’un poteau",[[32.42,15.08],[34.96,15.08],[34.96,17.66],[32.42,17.66]]],["un banc autour d’un poteau",[[26.23,18.65],[28.81,18.65],[28.81,21.23],[26.23,21.23]]],["la jardinière",[[28.89,27.13],[31.76,25.61],[31.76,27.13]]],["le comptoir d’accueil",[[53.61,22.91],[56.23,22.91],[56.23,26.23],[53.61,26.23]]],["le banc en L",[[50.82,16.39],[53.36,16.39],[53.36,17.7],[51.84,17.7],[50.33,19.26],[50.33,21.93],[48.89,21.93],[48.89,19.18]]],["le banc en zigzag",[[33.69,22.21],[37.91,22.21],[39.63,23.69],[39.26,24.26],[38.11,23.28],[34.75,23.28],[33.69,22.95]]],["le banc de l’entrée",[[34.1,28.2],[36.07,27.05],[40.37,25.49],[40.82,26.07],[37.3,27.54],[36.07,28.61],[34.1,29.18]]],["un banc",[[31.76,23.69],[32.79,23.69],[32.79,27.13],[31.76,27.13]]],["les canapés fixes",[[22.7,14.88],[25.2,14.88],[25.2,17.42],[22.7,17.42]]],["les canapés fixes",[[22.62,18.73],[25.2,18.73],[25.2,21.23],[22.62,21.23]]],["les canapés fixes",[[20.2,20.25],[22.91,20.25],[22.91,22.75],[20.2,22.75]]],["les canapés fixes",[[17.79,21.56],[20.29,21.56],[20.29,24.1],[17.79,24.1]]],["une banquette",[[55.57,12.01],[57.38,12.01],[57.38,15.9],[55.57,15.9]]],["une banquette",[[55.57,19.71],[56.48,19.71],[56.48,22.34],[55.57,22.34]]],["un meuble fixe",[[30.57,8.57],[32.34,8.57],[32.34,11.02],[30.57,11.02]]],["un meuble fixe",[[47.75,3.73],[49.47,3.73],[49.47,5.86],[47.75,5.86]]],["un meuble fixe",[[8.85,26.48],[10.82,26.48],[10.82,28.16],[8.85,28.16]]]],"circ":[["un escalier en colimaçon",45.57,2.95,2.54],["un escalier en colimaçon",9.84,23.77,2.46],["un poteau",45.98,9.18,0.41],["un poteau",15.12,27.05,0.41]],"tab":[[[25.2,3.61],[27.66,3.61],[27.66,6.89],[25.2,6.89]],[[20.25,6.48],[22.75,6.48],[22.75,9.75],[20.25,9.75]],[[50.12,8.69],[52.13,8.69],[52.13,10.7],[50.12,10.7]],[[46.56,8.85],[48.57,8.85],[48.57,10.78],[46.56,10.78]],[[50.9,12.21],[52.75,12.21],[52.75,14.06],[50.9,14.06]],[[36.48,12.46],[39.67,12.46],[39.67,14.88],[36.48,14.88]],[[27.13,12.54],[29.47,12.54],[29.47,14.71],[27.13,14.71]],[[45.7,14.75],[47.54,14.75],[47.54,16.6],[45.7,16.6]],[[36.23,16.68],[38.4,16.68],[38.4,18.98],[36.23,18.98]],[[28.69,24.1],[30.86,24.1],[30.86,26.39],[28.69,26.39]],[[17.79,27.79],[19.63,27.79],[19.63,29.63],[17.79,29.63]],[[21.64,27.79],[23.48,27.79],[23.48,29.63],[21.64,29.63]]],"ann":[["Entrée principale",43.85,29.18]]};
+const IT=[
+{id:'joute',z:'forum',n:'Joute gonflable',s:'Joute',c:'combat',w:8,h:7,inner:[6,5]},
+{id:'epee',z:'forum',n:'Combat d’épée',s:'Épée',c:'combat',w:6,h:6,inner:[4,4]},
+{id:'degust',z:'forum',n:'Dégustation',s:'Goûteur',c:'calme',w:3,h:2.5},
+{id:'blind',z:'forum',n:'Blind test',c:'calme',w:4,h:3},
+{id:'enigmes',z:'forum',n:'Énigmes',c:'calme',w:2,h:1},
+{id:'crieur',z:'forum',n:'Crieur',c:'calme',w:2,h:2},
+{id:'arc',z:'parvis',n:'Tir à l’arc',s:'Arc',c:'prec',w:3,h:11,shoot:[1,8]},
+{id:'hache',z:'parvis',n:'Lancer de hache',s:'Hache',c:'prec',w:3,h:6,shoot:[1,4]},
+{id:'hobby',z:'parvis',n:'Hobby horse',c:'combat',w:20,h:4,lanes:3},
+{id:'spectacle',z:'parvis',n:'Spectacle de chevalier',s:'Spectacle',c:'combat',w:16,h:12},
+{id:'facade',z:'parvis',n:'Façade et entrée de l’école',c:'rep',w:16,h:1.5},
+{id:'vehicules',z:'parvis',n:'Accès véhicules',s:'Véhicules',c:'rep',w:4,h:2}
+];
+const BY=Object.fromEntries(IT.map(i=>[i.id,i])),ACT=IT.filter(i=>i.c!=='rep');
+const REP={forum:{},parvis:{facade:[20,0.75,0],vehicules:[37.5,20.5,0]}};
+const GA={k:'allee',x:22.95,y:12.3,w:9.43,h:5.74,n:'Passage vers les amphis'},GE={k:'allee',x:40.98,y:22.34,w:5.74,h:5.04,n:'Entrée dégagée'},GN={k:'allee',x:53.36,y:12.3,w:2.21,h:10.45,n:'Passage des portes est'};
+const CAL={degust:[51.23,24.82],blind:[25.41,24.59],enigmes:[48.03,26.64],crieur:[30.33,22.54]};
+const PR={
+forum:{
+ libre:{n:'Centre dégagé',pos:{epee:[49.43,9.24],...CAL},g:[{k:'allee',x:39.34,y:13.11,w:9.02,h:8.61,n:'Centre à garder libre'},GE,GN,GA]},
+ epee:{n:'Épée au centre',pos:{epee:[43.77,17.54],...CAL},g:[{k:'pub',x:38.93,y:13.52,w:9.84,h:8.2,n:'Public autour de l’arène'},GE,GN,GA]},
+ joute:{n:'Jour de la joute',pos:{joute:[43.77,17.54],epee:[49.43,9.24],...CAL},g:[{k:'allee',x:35.16,y:15.57,w:4.51,h:6.56,n:'Passage ouest'},GE,GN,GA]}},
+parvis:{
+ normal:{n:'Jour normal',pos:{arc:[5,8.5],hache:[9.5,6],hobby:[28,13]},g:[{k:'allee',x:12,y:1.5,w:16,h:3,n:'Accès à l’entrée dégagé'},{k:'pub',x:18,y:7,w:20,h:4,n:'Public et parieurs'}]},
+ spectacle:{n:'Jour du spectacle',pos:{arc:[5,8.5],hache:[9.5,6],hobby:[11,18.5],spectacle:[30,12]},g:[{k:'allee',x:12,y:1.5,w:16,h:3,n:'Accès à l’entrée dégagé'},{k:'pub',x:20.5,y:4.6,w:19,h:14.8,n:'Public autour du spectacle'}]}}
+};
+const DEF={forum:'libre',parvis:'normal'},KEY='eigscal-plan-v3';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toString().replace('.',',');
+const ZN={forum:'au forum',parvis:'sur le parvis'};
+let S={zone:'forum',sel:null,loc:{},sz:{},z:{},note:'',ro:false};
+
+/* géométrie */
+const inter=(a,b)=>a.x<b.x+b.w-0.01&&b.x<a.x+a.w-0.01&&a.y<b.y+b.h-0.01&&b.y<a.y+a.h-0.01;
+const pip=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+const segx=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(c,d,a)*o(c,d,b)<0&&o(a,b,c)*o(a,b,d)<0};
+const corners=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
+const edges=P=>P.map((p,i)=>[p,P[(i+1)%P.length]]);
+const bbox=P=>{const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}};
+function polyHit(P,r){const e=0.02,q={x:r.x+e,y:r.y+e,w:r.w-2*e,h:r.h-2*e};if(P.some(([x,y])=>x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h))return true;const C=corners(q);if(C.some(([x,y])=>pip(x,y,P)))return true;const E=edges(P);return edges(C).some(([a,b])=>E.some(([c,d])=>segx(a,b,c,d)))}
+const circHit=(c,r)=>{const nx=Math.min(Math.max(c[1],r.x),r.x+r.w),ny=Math.min(Math.max(c[2],r.y),r.y+r.h);return (nx-c[1])**2+(ny-c[2])**2<c[3]**2-1e-4};
+const FE=edges(RG.floor);
+function inFloor(r){const C=corners(r);return C.every(([x,y])=>pip(x,y,RG.floor))&&!edges(C).some(([a,b])=>FE.some(([c,d])=>segx(a,b,c,d)))}
+const FB=RG.fix.map(f=>bbox(f[1])),TB=RG.tab.map(bbox);
+const hitFix=r=>{const o=[];RG.fix.forEach((f,k)=>{if(inter(FB[k],r)&&polyHit(f[1],r))o.push(['f'+k,f[0]])});RG.circ.forEach((c,k)=>{if(circHit(c,r))o.push(['c'+k,c[0]])});return o};
+const hitTabs=r=>RG.tab.map((t,k)=>k).filter(k=>inter(TB[k],r)&&polyHit(RG.tab[k],r));
+
+/* état */
+const iw=i=>(S.sz[i.id]||i).w,ih=i=>(S.sz[i.id]||i).h;
+const vis=(i,zk)=>i.c==='rep'?i.z===zk:S.loc[i.id]===zk;
+const cur=()=>S.z[S.zone];
+function rectAt(i,cx,cy,r){const rot=r%180!==0,w=rot?ih(i):iw(i),h=rot?iw(i):ih(i);return{x:cx-w/2,y:cy-h/2,w,h,cx,cy}}
+function box(i,zz){const p=zz.pos[i.id];return rectAt(i,p.fx*zz.L,p.fy*zz.W,p.r)}
+function guides(zk){const zz=S.z[zk],sx=zz.L/Z[zk].L,sy=zz.W/Z[zk].W;return PR[zk][zz.pr].g.map(g=>({k:g.k,n:g.n,x:g.x*sx,y:g.y*sy,w:g.w*sx,h:g.h*sy}))}
+function seed(zk,id){for(const pk in PR[zk]){const b=PR[zk][pk].pos[id];if(b)return b}return null}
+function setPos(zk,id,b){S.z[zk].pos[id]={fx:b[0]/Z[zk].L,fy:b[1]/Z[zk].W,r:b[2]||0}}
+function hard(i,zk,r,lv){const zz=S.z[zk];
+  if(Z[zk].real){if(!inFloor(r)||hitFix(r).length)return true}
+  else if(r.x<-0.01||r.y<-0.01||r.x+r.w>zz.L+0.01||r.y+r.h>zz.W+0.01)return true;
+  if(lv)return false;
+  if(IT.some(o=>o!==i&&vis(o,zk)&&zz.pos[o.id]&&inter(box(o,zz),r)))return true;
+  return guides(zk).some(g=>g.k==='allee'&&inter(g,r))}
+const conflicts=(i,zk)=>!S.z[zk].pos[i.id]||hard(i,zk,box(i,S.z[zk]),0);
+function place(i,zk){
+  const zz=S.z[zk],R=Z[zk].real,V=R?RG.view:[0,0,zz.L,zz.W],sd=seed(zk,i.id)||[V[0]+V[2]/2,V[1]+V[3]/2],C=[];
+  for(const r of [0,90]){const q=rectAt(i,0,0,r);for(let cy=V[1]+q.h/2;cy<=V[1]+V[3]-q.h/2+1e-6;cy+=0.5)for(let cx=V[0]+q.w/2;cx<=V[0]+V[2]-q.w/2+1e-6;cx+=0.5)C.push([Math.hypot(cx-sd[0],cy-sd[1]),cx,cy,r])}
+  C.sort((a,b)=>a[0]-b[0]);
+  const find=lv=>{let best=null;for(const [d,cx,cy,r] of C){if(best&&d>=best.s)break;const q=rectAt(i,cx,cy,r);if(hard(i,zk,q,lv))continue;const s=d+(R&&!lv?hitTabs(q).length*8:0);if(!best||s<best.s)best={s,cx,cy,r}}return best};
+  let best=find(0);
+  if(best){zz.pos[i.id]={fx:best.cx/zz.L,fy:best.cy/zz.W,r:best.r};if(i.shoot&&R)S.note=`${i.n} est posé sur une place libre. Vérifie que le tir part vers un mur et ne coupe aucun passage.`;return}
+  const alt=Object.keys(PR[zk]).find(pk=>pk!==zz.pr&&PR[zk][pk].pos[i.id]);best=find(1);
+  if(best)S.note=`Pas de place libre pour ${i.n} ${ZN[zk]} sans gêner une autre activité ou une allée. Le bloc est posé au plus près${alt?`, essaie plutôt « ${PR[zk][alt].n} »`:''}.`;
+  else{best={cx:sd[0],cy:sd[1],r:0};S.note=`${i.n} (${fmt(iw(i))} × ${fmt(ih(i))} m) ne tient nulle part ${ZN[zk]} sans toucher un mur ou un meuble fixe. Réduis sa taille ou laisse-le ${ZN[other(zk)]}.`}
+  zz.pos[i.id]={fx:best.cx/zz.L,fy:best.cy/zz.W,r:best.r}}
+function applyPreset(zk,pk){const zz=S.z[zk],p=PR[zk][pk];zz.pr=pk;
+  IT.filter(i=>i.c==='rep'&&i.z===zk).forEach(i=>setPos(zk,i.id,REP[zk][i.id]));
+  ACT.filter(i=>i.z===zk).forEach(i=>{const l=S.loc[i.id];if(l&&l!==zk)return;const b=p.pos[i.id];if(b){S.loc[i.id]=zk;setPos(zk,i.id,b)}else S.loc[i.id]=null});
+  ACT.filter(i=>i.z!==zk&&S.loc[i.id]===zk&&conflicts(i,zk)).forEach(i=>place(i,zk))}
+function moveTo(id,zk){const i=BY[id];S.note='';S.loc[id]=zk||null;if(!zk){if(S.sel===id)S.sel=null;return}
+  if(conflicts(i,zk))place(i,zk);S.zone=zk;S.sel=id}
+const other=zk=>zk==='forum'?'parvis':'forum';
+for(const zk in Z){S.z[zk]={L:Z[zk].L,W:Z[zk].W,pr:DEF[zk],pos:{}};ACT.forEach(i=>{const b=seed(zk,i.id);if(b)setPos(zk,i.id,b)})}
+for(const zk in Z)applyPreset(zk,DEF[zk]);
+
+/* partage : une fiche par bloc et par lieu dans Firestore */
+const okPos=p=>p&&typeof p==='object'&&isFinite(p.fx)&&isFinite(p.fy)&&p.fx>-1&&p.fx<2&&p.fy>-1&&p.fy<2&&[0,90,180,270].includes(p.r);
+const okLen=v=>typeof v==='number'&&isFinite(v)&&v>=0.5&&v<=60;
+function itemBody(id){const s=S.sz[id];return{loc:BY[id].c==='rep'?BY[id].z:(S.loc[id]||null),w:s?s.w:null,h:s?s.h:null,forum:S.z.forum.pos[id]||null,parvis:S.z.parvis.pos[id]||null}}
+function zoneBody(zk){const zz=S.z[zk];return Z[zk].real?{pr:zz.pr}:{pr:zz.pr,L:zz.L,W:zz.W}}
+function applyItem(id,d){const i=BY[id];if(!i||!d)return;
+  if(i.c!=='rep'&&(d.loc===null||Z[d.loc]))S.loc[id]=d.loc;
+  if(okLen(d.w)&&okLen(d.h))S.sz[id]={w:d.w,h:d.h};else if(d.w===null)delete S.sz[id];
+  for(const zk in Z)if(okPos(d[zk]))S.z[zk].pos[id]={fx:d[zk].fx,fy:d[zk].fy,r:d[zk].r}}
+function applyZone(zk,d){if(!Z[zk]||!d)return;const zz=S.z[zk];if(PR[zk][d.pr])zz.pr=d.pr;if(!Z[zk].real&&isFinite(d.L)&&isFinite(d.W)){zz.L=Math.min(150,Math.max(5,d.L));zz.W=Math.min(150,Math.max(5,d.W))}}
+let db=null,ready=false,busy=null;const last={},flying={},again={};
+IT.forEach(i=>last['items/'+i.id]=JSON.stringify(itemBody(i.id)));for(const zk in Z)last['zones/'+zk]=JSON.stringify(zoneBody(zk));
+function status(t,ro){const p=$('status');p.textContent=t;p.classList.toggle('ro',!!ro)}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({zone:S.zone,loc:S.loc,sz:S.sz,z:S.z}))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.z||!d.loc)return;for(const zk in Z){const q=d.z[zk];if(q&&PR[zk][q.pr]&&q.pos){for(const id in q.pos)if(BY[id]&&okPos(q.pos[id]))S.z[zk].pos[id]=q.pos[id];applyZone(zk,{pr:q.pr,L:q.L,W:q.W})}}ACT.forEach(i=>{const l=d.loc[i.id];if(l===null||Z[l])S.loc[i.id]=l});for(const id in d.sz||{})if(BY[id]&&okLen(d.sz[id].w)&&okLen(d.sz[id].h))S.sz[id]=d.sz[id];if(Z[d.zone])S.zone=d.zone}catch(e){}}
+async function put(path,body){
+  if(flying[path]){again[path]=body;return}
+  flying[path]=true;let b=body;
+  while(b){try{await db.doc(path).set(b)}catch(e){
+      if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,500+Math.random()*800));try{await db.doc(path).set(b)}catch(e2){fail(e2);break}}
+      else{fail(e);break}}
+    b=again[path];again[path]=null}
+  flying[path]=false}
+function fail(e){const c=e&&e.code;if(c==='permission-denied'){S.ro=true;status('Firebase refuse l’enregistrement',true);ui();return}if(c==='invalid_argument'||c==='not_granted'||c==='revoked'||c==='capability_disabled'){S.ro=true;status('Lecture seule',true);ui()}else if(c==='quota_exceeded'){status('Base pleine, changements non partagés',true)}}
+function commit(){
+  if(!db||!ready){saveLocal();return}
+  if(S.ro)return;
+  IT.forEach(i=>{const b=itemBody(i.id),s=JSON.stringify(b);if(last['items/'+i.id]!==s){last['items/'+i.id]=s;put('items/'+i.id,b)}});
+  for(const zk in Z){const b=zoneBody(zk),s=JSON.stringify(b);if(last['zones/'+zk]!==s){last['zones/'+zk]=s;put('zones/'+zk,b)}}
+}
+function snapshot(col,apply){return db.collection(col).onSnapshot(sn=>{
+  let ch=false;sn.docs.forEach(d=>{const p=col+'/'+d.id,data=d.data();if(!data)return;const s=JSON.stringify(data);if(last[p]===s)return;if(busy&&col==='items'&&d.id===busy)return;last[p]=s;apply(d.id,data);ch=true});
+  if(!sn.metadata.fromCache){got[col]=true;if(got.items&&got.zones&&!ready){ready=true;clearTimeout(timer);status(S.ro?'Lecture seule':'Partagé en direct',S.ro)}}
+  if(ch)ui(true)},e=>{clearTimeout(timer);if(!ready)status('Partage indisponible, changements gardés ici',true);if(e&&e.code!=='unavailable')fail(e)})}
+const got={};let timer=null;
+/* Base Firebase du plan du forum, dans des collections à part (campagne_items, campagne_zones) */
+const FIREBASE={apiKey:"AIzaSyDCpFLL9uhuf3toQd-KyrYXJ9fKd7zrJhY",authDomain:"plan-forum.firebaseapp.com",projectId:"plan-forum",storageBucket:"plan-forum.firebasestorage.app",messagingSenderId:"995560240726",appId:"1:995560240726:web:1293b10a98be8006e1adf7"};
+const COLS={items:'campagne_items',zones:'campagne_zones'};
+async function firebaseDb(){
+  const V='https://www.gstatic.com/firebasejs/10.14.1/';
+  const {initializeApp}=await import(V+'firebase-app.js');
+  const {getFirestore,collection,doc,setDoc,onSnapshot}=await import(V+'firebase-firestore.js');
+  const fs=getFirestore(initializeApp(FIREBASE,'campagne'));
+  return{
+    collection:c=>({onSnapshot:(next,err)=>onSnapshot(collection(fs,COLS[c]),{includeMetadataChanges:true},qs=>next({docs:qs.docs.map(d=>({id:d.id,data:()=>d.data()})),metadata:qs.metadata}),err)}),
+    doc:p=>{const[c,id]=p.split('/');return{set:b=>setDoc(doc(fs,COLS[c],id),b)}}
+  }}
+(async()=>{
+  try{db=await firebaseDb()}catch(e){db=null}
+  if(!db){db=null;loadLocal();status('Hors ligne, changements gardés dans ce navigateur');ui();return}
+  timer=setTimeout(()=>{if(!ready)status('Données pas encore à jour…',true)},10000);
+  snapshot('items',applyItem);snapshot('zones',applyZone);
+})();
+
+/* contrôle */
+function checks(zk){
+  const zz=S.z[zk],R=Z[zk].real,V=IT.filter(i=>vis(i,zk)),bx=Object.fromEntries(V.map(i=>[i.id,box(i,zz)]));
+  const bad=new Set(),msg=[],soft=[],hitF=new Set(),tabs=new Set();
+  for(let a=0;a<V.length;a++)for(let b=a+1;b<V.length;b++){const A=V[a],B=V[b];if(A.c==='rep'&&B.c==='rep')continue;if(inter(bx[A.id],bx[B.id])){bad.add(A.id);bad.add(B.id);msg.push(`${A.n} chevauche ${B.n}`)}}
+  V.filter(i=>i.c!=='rep').forEach(i=>{const r=bx[i.id];
+    if(R){if(!inFloor(r)){bad.add(i.id);msg.push(`${i.n} passe à travers un mur`)}
+      const h=hitFix(r);h.forEach(x=>hitF.add(x[0]));[...new Set(h.map(x=>x[1]))].forEach(n=>{bad.add(i.id);msg.push(`${i.n} touche ${n}`)});
+      const t=hitTabs(r);t.forEach(k=>tabs.add(k));if(t.length)soft.push(`${i.n} recouvre ${t.length} table${t.length>1?'s':''}`)}
+    else if(r.x<-0.01||r.y<-0.01||r.x+r.w>zz.L+0.01||r.y+r.h>zz.W+0.01){bad.add(i.id);msg.push(`${i.n} dépasse du parvis`)}});
+  guides(zk).filter(g=>g.k==='allee').forEach(g=>V.filter(i=>i.c!=='rep').forEach(i=>{if(inter(bx[i.id],g)){bad.add(i.id);msg.push(`${i.n} empiète sur « ${g.n} »`)}}));
+  return{bad,msg,soft,hitF,nt:tabs.size};
+}
+
+/* dessin */
+const svg=$('plan'),fig=$('fig');let k=1,ox=0,oy=0;
+function draw(){
+  const zz=cur(),R=Z[S.zone].real,Wd=fig.clientWidth;if(!Wd)return;
+  const V=R?RG.view:[0,0,zz.L,zz.W],mx=R?12:36,mt=R?12:36,mb=R?34:36;
+  const want=Math.round(Math.min(R?720:620,Math.max(300,(Wd-2*mx)*V[3]/V[2]+mt+mb)));
+  if(Math.abs(fig.clientHeight-want)>2){fig.style.height=want+'px';return}
+  const H=fig.clientHeight;k=Math.min((Wd-2*mx)/V[2],(H-mt-mb)/V[3]);ox=(Wd-V[2]*k)/2-V[0]*k;oy=mt+(H-mt-mb-V[3]*k)/2-V[1]*k;
+  const ck=checks(S.zone);let s='';
+  if(R){
+    const X=ox+V[0]*k,Y=oy+V[1]*k,VW=V[2]*k,VH=V[3]*k,pt=([x,y])=>`${(ox+x*k).toFixed(1)} ${(oy+y*k).toFixed(1)}`,fl=`M${RG.floor.map(pt).join(' L')}Z`;
+    s+=`<defs><clipPath id="vc"><rect x="${X}" y="${Y}" width="${VW}" height="${VH}"/></clipPath></defs><g clip-path="url(#vc)"><image class="bgimg" href="${RG.img}" x="${ox}" y="${oy}" width="${zz.L*k}" height="${zz.W*k}" preserveAspectRatio="none"/><path fill-rule="evenodd" d="M${X} ${Y}h${VW}v${VH}h${-VW}Z ${fl}" fill="var(--panel)" fill-opacity=".72"/>`;
+    ck.hitF.forEach(h=>{if(h[0]==='f'){const f=RG.fix[+h.slice(1)];s+=`<path d="M${f[1].map(pt).join(' L')}Z" fill="var(--warn)" fill-opacity=".22" stroke="var(--warn)" stroke-width="2"/>`}else{const c=RG.circ[+h.slice(1)];s+=`<circle cx="${ox+c[1]*k}" cy="${oy+c[2]*k}" r="${c[3]*k}" fill="var(--warn)" fill-opacity=".22" stroke="var(--warn)" stroke-width="2"/>`}});
+    s+=`<path d="${fl}" fill="none" stroke="var(--bord)" stroke-opacity=".55" stroke-width="1.5"/></g><rect x="${X}" y="${Y}" width="${VW}" height="${VH}" fill="none" stroke="var(--line)"/>`;
+    RG.ann.forEach(a=>s+=`<text x="${ox+a[1]*k}" y="${oy+a[2]*k+4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted)">${esc(a[0])}</text>`);
+  }else{
+    s+=`<rect x="${ox}" y="${oy}" width="${zz.L*k}" height="${zz.W*k}" fill="var(--floor)" stroke="var(--ink)" stroke-width="2"/>`;
+    for(let x=1;x<zz.L;x++)s+=`<line x1="${ox+x*k}" y1="${oy}" x2="${ox+x*k}" y2="${oy+zz.W*k}" stroke="var(--ink)" stroke-opacity="${x%5?0.06:0.16}"/>`;
+    for(let y=1;y<zz.W;y++)s+=`<line x1="${ox}" y1="${oy+y*k}" x2="${ox+zz.L*k}" y2="${oy+y*k}" stroke="var(--ink)" stroke-opacity="${y%5?0.06:0.16}"/>`;
+    s+=`<text x="${ox+zz.L*k/2}" y="${oy-12}" text-anchor="middle" font-size="13" fill="var(--muted)">${fmt(zz.L)} m</text><text x="${ox-12}" y="${oy+zz.W*k/2}" text-anchor="middle" font-size="13" fill="var(--muted)" transform="rotate(-90 ${ox-12} ${oy+zz.W*k/2})">${fmt(zz.W)} m</text>`;
+  }
+  guides(S.zone).forEach(g=>{const al=g.k==='allee';s+=`<rect x="${ox+g.x*k}" y="${oy+g.y*k}" width="${g.w*k}" height="${g.h*k}" fill="${al?'#c9a227':'#8a817c'}" fill-opacity="${al?0.16:0.08}" stroke="${al?'#c9a227':'none'}" stroke-dasharray="2 4"/>`;
+    if(g.w*k>g.n.length*6.2)s+=`<text x="${ox+(g.x+g.w/2)*k}" y="${oy+g.y*k+14}" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(g.n)}</text>`});
+  IT.filter(i=>vis(i,S.zone)).sort((a,b)=>(b.c==='rep')-(a.c==='rep')).forEach(i=>s+=itemSvg(i,zz,ck.bad.has(i.id)));
+  const sl=S.sel&&BY[S.sel]&&vis(BY[S.sel],S.zone)?BY[S.sel]:null;
+  if(sl&&!S.ro){const b=box(sl,zz),hx=ox+(b.x+b.w)*k,hy=oy+(b.y+b.h)*k;s+=`<g class="rh" data-rh="${sl.id}" role="button" aria-label="Changer la taille"><rect x="${hx-12}" y="${hy-12}" width="24" height="24" fill="transparent"/><rect x="${hx-6}" y="${hy-6}" width="12" height="12" rx="2" fill="#c9a227" stroke="var(--floor)" stroke-width="2"/></g>`}
+  const sx=ox+V[0]*k,sy=oy+(V[1]+V[3])*k+18;
+  s+=`<line x1="${sx}" y1="${sy}" x2="${sx+5*k}" y2="${sy}" stroke="var(--ink)" stroke-width="3"/><text x="${sx+5*k+8}" y="${sy+4}" font-size="13" fill="var(--muted)">5 m</text>`;
+  if(R)s+=`<text x="${sx+V[2]*k}" y="${sy+4}" text-anchor="end" font-size="13" fill="var(--muted)">Plan d’architecte à l’échelle</text>`;
+  svg.innerHTML=s;
+}
+function itemSvg(i,zz,bad){
+  const b=box(i,zz),p=zz.pos[i.id],col=CAT[i.c].c,rep=i.c==='rep',fo=rep?0.1:Z[S.zone].real?0.3:0.16,W0=iw(i),H0=ih(i),w=W0*k,h=H0*k,fx=W0/i.w,fy=H0/i.h;let ex='';
+  if(i.inner)ex+=`<rect x="${-i.inner[0]*fx*k/2}" y="${-i.inner[1]*fy*k/2}" width="${i.inner[0]*fx*k}" height="${i.inner[1]*fy*k}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-dasharray="4 3"/>`;
+  if(i.shoot){const ly=-h/2+i.shoot[0]*fy*k,ty=-h/2+i.shoot[1]*fy*k,ae=ty-Math.max(8,0.6*k);ex+=`<line x1="${-w/2+3}" x2="${w/2-3}" y1="${ly}" y2="${ly}" stroke="${col}" stroke-width="2" stroke-dasharray="5 3"/><circle cy="${ty}" r="${Math.max(5,0.45*k)}" fill="none" stroke="${col}" stroke-width="2"/><circle cy="${ty}" r="${Math.max(2,0.15*k)}" fill="${col}"/>${ae-6>ly+6?`<path d="M0 ${ly+6}V${ae-6}" stroke="${col}" stroke-width="1.5"/><path d="M-4 ${ae-7}L4 ${ae-7}L0 ${ae}z" fill="${col}"/>`:''}`}
+  if(i.lanes)for(let l=1;l<i.lanes;l++)ex+=`<line x1="${-w/2+4}" x2="${w/2-4}" y1="${-h/2+l*h/i.lanes}" y2="${-h/2+l*h/i.lanes}" stroke="${col}" stroke-opacity=".5" stroke-dasharray="6 4"/>`;
+  const sel=S.sel===i.id,stroke=bad?'var(--warn)':col,bw=b.w*k,bh=b.h*k,fs=rep?11:13,cw=rep?6:7;
+  let nm=i.n;if(nm.length*cw>bw-8&&i.s)nm=i.s;
+  const fitW=nm.length*cw<=bw-8,st=`font-size="${fs}" font-weight="${rep?400:600}" fill="${rep?'var(--muted)':'var(--ink)'}"`;let lab='';
+  if(i.shoot&&k>=10)lab=`<text y="${-bh/2-6}" text-anchor="middle" ${st}>${esc(nm)}</text>`;
+  else if(fitW&&bh>=34&&!rep)lab=`<text y="-2" text-anchor="middle" ${st}>${esc(nm)}</text><text y="14" text-anchor="middle" font-size="12" fill="var(--muted)">${fmt(W0)} × ${fmt(H0)} m</text>`;
+  else if(fitW&&bh>=16)lab=`<text y="4" text-anchor="middle" ${st}>${esc(nm)}</text>`;
+  else if(k>=10)lab=`<text y="${-bh/2-6}" text-anchor="middle" ${st}>${esc(nm)}</text>`;
+  return `<g class="it" data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(i.n)}" transform="translate(${ox+b.cx*k},${oy+b.cy*k})"><title>${esc(i.n)}</title><g transform="rotate(${p.r})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="3" fill="${col}" fill-opacity="${fo}" stroke="${stroke}" stroke-width="${bad||sel?3:1.5}" ${rep?'stroke-dasharray="5 4"':''}/>${ex}</g>${sel?`<rect x="${-bw/2-4}" y="${-bh/2-4}" width="${bw+8}" height="${bh+8}" rx="5" fill="none" stroke="var(--gold)" stroke-width="2"/>`:''}${lab}</g>`;
+}
+const inside=id=>{const a=document.activeElement;return a&&$(id).contains(a)&&a!==document.body};
+let stale={sel:false,list:false};
+function side(remote){
+  const zz=cur(),i=S.sel&&BY[S.sel]&&vis(BY[S.sel],S.zone)?BY[S.sel]:null,dis=S.ro?' disabled':'';
+  if(remote&&inside('sel'))stale.sel=true;
+  else{stale.sel=false;$('sel').innerHTML=i?`<h3>${esc(i.n)}</h3><div class="sizes"><label class="num" for="szw">Longueur (m)<input id="szw" type="number" min="0.5" max="60" step="0.5" value="${iw(i)}"${dis}></label><label class="num" for="szh">Largeur (m)<input id="szh" type="number" min="0.5" max="60" step="0.5" value="${ih(i)}"${dis}></label></div>${S.ro?'':`<div class="acts"><button class="btn" type="button" data-act="rot">Pivoter</button>${i.c!=='rep'?`<button class="btn" type="button" data-act="move">Passer ${ZN[other(S.zone)]}</button><button class="btn" type="button" data-act="hide">Masquer</button>`:''}<button class="btn" type="button" data-act="size" id="szreset"${S.sz[i.id]?'':' disabled'}>Taille d’origine</button></div>`}`
+    :`<h3>${esc(Z[S.zone].n)}</h3><p class="meta">Clique sur un bloc pour changer sa taille, le pivoter ou le changer de lieu.</p>`}
+  checksCard();
+  if(remote&&inside('list'))stale.list=true;
+  else{stale.list=false;$('list').innerHTML=ACT.map(a=>{const l=S.loc[a.id]||'';return `<div class="row${l?'':' out'}"><span class="dot" style="--c:${CAT[a.c].c}"></span><label for="loc-${a.id}">${esc(a.n)}</label><span class="sz" id="sz-${a.id}">${fmt(iw(a))} × ${fmt(ih(a))} m</span><select id="loc-${a.id}" data-loc="${a.id}"${dis}><option value="forum"${l==='forum'?' selected':''}>Forum</option><option value="parvis"${l==='parvis'?' selected':''}>Parvis</option><option value=""${l?'':' selected'}>Masqué</option></select></div>`}).join('')}
+}
+function checksCard(){const ck=checks(S.zone),R=Z[S.zone].real;
+  $('checks').innerHTML=`<h3>Contrôle</h3>${S.note?`<p class="warn">${esc(S.note)}</p>`:''}`+(ck.msg.length?`<p class="warn">${ck.msg.length} point${ck.msg.length>1?'s':''} à régler</p><ul>${ck.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:`<p class="ok">${R?'Aucun mur, banc ni poteau touché, aucune allée bloquée.':'Aucun chevauchement, rien ne déborde.'}</p>`)+(ck.nt?`<p><b>${ck.nt} table${ck.nt>1?'s':''} à déplacer</b></p><ul class="meta">${ck.soft.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');
+}
+function ui(remote){
+  const zz=cur(),R=Z[S.zone].real,dis=S.ro;
+  $('zones').innerHTML=Object.keys(Z).map(zk=>`<button type="button" data-zone="${zk}" aria-pressed="${zk===S.zone}">${Z[zk].n}</button>`).join('');
+  $('presets').innerHTML=Object.keys(PR[S.zone]).map(pk=>`<button type="button" data-pr="${pk}" aria-pressed="${pk===zz.pr}"${dis?' disabled':''}>${esc(PR[S.zone][pk].n)}</button>`).join('');
+  $('reset').disabled=dis;
+  document.querySelector('.dims').hidden=!!R;
+  if(document.activeElement!==$('dimL'))$('dimL').value=zz.L;if(document.activeElement!==$('dimW'))$('dimW').value=zz.W;$('dimL').disabled=$('dimW').disabled=dis;
+  const wasWide=fig.classList.contains('wide');fig.classList.toggle('wide',!!R);if(R&&!wasWide)requestAnimationFrame(()=>{const f=fig.parentElement;f.scrollLeft=(f.scrollWidth-f.clientWidth)/2});
+  const cs=new Set(IT.filter(i=>vis(i,S.zone)).map(i=>i.c));
+  $('legend').innerHTML=Object.keys(CAT).filter(c=>cs.has(c)).map(c=>`<span style="--c:${CAT[c].c}">${CAT[c].n}</span>`).join('')+`<span style="--c:#c9a227">Allée à garder libre</span>`+(R?`<span style="--c:var(--warn)">Obstacle touché</span>`:'');
+  side(remote);draw();
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if((stale.sel&&!inside('sel'))||(stale.list&&!inside('list')))side()},0));
+new ResizeObserver(()=>draw()).observe(fig);
+const done=()=>{commit();ui()};
+document.addEventListener('click',e=>{
+  const z=e.target.closest('[data-zone]');if(z){S.zone=z.dataset.zone;S.sel=null;S.note='';if(!db)saveLocal();ui();return}
+  if(S.ro)return;
+  const p=e.target.closest('[data-pr]');if(p){S.note='';applyPreset(S.zone,p.dataset.pr);S.sel=null;done();return}
+  const a=e.target.closest('[data-act]');if(a&&S.sel){const id=S.sel,act=a.dataset.act;S.note='';
+    if(act==='rot')cur().pos[id].r=(cur().pos[id].r+90)%360;else if(act==='size')delete S.sz[id];else moveTo(id,act==='move'?other(S.zone):null);done();return}
+});
+function setSize(id,w,h){const i=BY[id];if(!okLen(w)||!okLen(h))return;S.sz[id]={w,h};if(Math.abs(w-i.w)<1e-9&&Math.abs(h-i.h)<1e-9)delete S.sz[id]}
+document.addEventListener('input',e=>{const t=e.target;if((t.id==='szw'||t.id==='szh')&&S.sel&&!S.ro){const v=parseFloat(String(t.value).replace(',','.'));if(!okLen(v))return;const i=BY[S.sel];setSize(S.sel,t.id==='szw'?v:iw(i),t.id==='szh'?v:ih(i));const el=$('sz-'+S.sel);if(el)el.textContent=`${fmt(iw(i))} × ${fmt(ih(i))} m`;if($('szreset'))$('szreset').disabled=!S.sz[S.sel];draw()}});
+document.addEventListener('change',e=>{
+  const t=e.target;if(S.ro)return;
+  if(t.dataset&&t.dataset.loc){moveTo(t.dataset.loc,t.value);done();if(t.value)fig.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  if(t.id==='szw'||t.id==='szh'){commit();checksCard();draw()}
+  if(t.id==='dimL'||t.id==='dimW'){cur()[t.id==='dimL'?'L':'W']=Math.min(150,Math.max(5,parseFloat(String(t.value).replace(',','.'))||0));done()}
+});
+$('reset').addEventListener('click',()=>{if(S.ro)return;S.note='';applyPreset(S.zone,cur().pr);S.sel=null;done()});
+let drag=null;const sn=v=>Math.round(v*4)/4;
+const toM=e=>{const r=svg.getBoundingClientRect();return[(e.clientX-r.left-ox)/k,(e.clientY-r.top-oy)/k]};
+svg.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('.rh');
+  if(h&&!S.ro){const i=BY[h.dataset.rh],b=box(i,cur());drag={rs:1,id:i.id,x0:b.x,y0:b.y,rot:cur().pos[i.id].r%180!==0};busy=i.id;svg.setPointerCapture(e.pointerId);e.preventDefault();return}
+  const g=e.target.closest('.it');if(!g){if(S.sel){S.sel=null;side();draw()}return}
+  const id=g.dataset.id,q=cur().pos[id];S.sel=id;S.note='';
+  if(S.ro){side();draw();return}
+  drag={id,g,x0:e.clientX,y0:e.clientY,fx:q.fx,fy:q.fy};busy=id;svg.setPointerCapture(e.pointerId);e.preventDefault();side();draw();drag.g=svg.querySelector(`[data-id="${id}"]`);
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag)return;const zz=cur(),q=zz.pos[drag.id];
+  if(drag.rs){const[mx,my]=toM(e),bw=Math.max(0.5,sn(mx-drag.x0)),bh=Math.max(0.5,sn(my-drag.y0));setSize(drag.id,drag.rot?bh:bw,drag.rot?bw:bh);q.fx=(drag.x0+bw/2)/zz.L;q.fy=(drag.y0+bh/2)/zz.W;
+    const i=BY[drag.id];if($('szw')&&document.activeElement!==$('szw'))$('szw').value=iw(i);if($('szh')&&document.activeElement!==$('szh'))$('szh').value=ih(i);const el=$('sz-'+drag.id);if(el)el.textContent=`${fmt(iw(i))} × ${fmt(ih(i))} m`;draw();return}
+  q.fx=sn(drag.fx*zz.L+(e.clientX-drag.x0)/k)/zz.L;q.fy=sn(drag.fy*zz.W+(e.clientY-drag.y0)/k)/zz.W;
+  const b=box(BY[drag.id],zz);if(drag.g)drag.g.setAttribute('transform',`translate(${ox+b.cx*k},${oy+b.cy*k})`);const r=svg.querySelector('.rh');if(r)r.remove();
+});
+const end=()=>{if(!drag)return;drag=null;busy=null;commit();side();draw();const g=svg.querySelector(`[data-id="${S.sel}"]`);if(g)g.focus({preventScroll:true})};
+svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+svg.addEventListener('focusin',e=>{const g=e.target.closest('.it');if(g&&S.sel!==g.dataset.id){S.sel=g.dataset.id;side()}});
+let kt=null;
+svg.addEventListener('keydown',e=>{
+  if(!S.sel||S.ro)return;const zz=cur(),q=zz.pos[S.sel],st=0.5;let h=true;
+  if(e.key==='ArrowLeft')q.fx-=st/zz.L;else if(e.key==='ArrowRight')q.fx+=st/zz.L;else if(e.key==='ArrowUp')q.fy-=st/zz.W;else if(e.key==='ArrowDown')q.fy+=st/zz.W;else if(e.key==='r'||e.key==='R')q.r=(q.r+90)%360;else h=false;
+  if(h){e.preventDefault();clearTimeout(kt);kt=setTimeout(commit,500);side();draw();const g=svg.querySelector(`[data-id="${S.sel}"]`);if(g)g.focus({preventScroll:true})}
+});
+ui();
+}
+</script>
+</body>
+</html>
