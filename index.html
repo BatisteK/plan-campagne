@@ -78,6 +78,16 @@ aside{display:grid;gap:14px}
 .deco button:hover{border-color:var(--gold)}
 .deco button:disabled{opacity:.55;cursor:not-allowed}
 .rt{cursor:grab;touch-action:none}
+.kchip{display:inline-flex;border:1.5px dashed var(--line);border-radius:20px;background:var(--floor)}
+.kchip button{border:0!important;background:transparent!important}
+.kchip button+button{padding:0 10px;color:var(--muted);font-size:18px;line-height:1}
+.deco .new{border-style:solid;border-color:var(--gold);font-weight:600}
+.newf{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.newf[hidden]{display:none}
+.newf input[type=text],.newf select{min-height:44px;padding:0 10px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--floor);color:var(--ink);width:14em}
+.newf select{width:auto}
+.row .x{margin-left:6px;min-height:40px;min-width:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--floor);color:var(--muted);cursor:pointer;font-size:18px}
+.card .num input[type=text]{width:13em}
 </style>
 </head>
 <body>
@@ -103,8 +113,24 @@ aside{display:grid;gap:14px}
       <div class="legend" id="legend"></div>
       <h3 class="lh">Ajouter une décoration</h3>
       <div class="deco" id="decos"></div>
+      <form class="newf" id="fdeco" hidden>
+        <label class="num" for="dn">Nom de la déco<input id="dn" type="text" maxlength="40" required placeholder="ex. Statue de chevalier"></label>
+        <label class="num" for="dw">Longueur (m)<input id="dw" type="number" min="0.2" max="60" step="0.1" value="1"></label>
+        <label class="num" for="dh">Largeur (m)<input id="dh" type="number" min="0.2" max="60" step="0.1" value="1"></label>
+        <button class="btn" type="submit">Créer le bouton</button>
+        <button class="btn" type="button" data-close="fdeco">Annuler</button>
+      </form>
       <h3 class="lh">Où placer chaque activité</h3>
       <div class="list" id="list"></div>
+      <div class="deco"><button type="button" class="new" id="newact">+ Nouvelle activité</button></div>
+      <form class="newf" id="fact" hidden>
+        <label class="num" for="an">Nom de l’activité<input id="an" type="text" maxlength="40" required placeholder="ex. Bras de fer"></label>
+        <label class="num" for="ac">Type<select id="ac"><option value="combat">Combat et course</option><option value="prec">Précision</option><option value="calme" selected>Stand calme</option></select></label>
+        <label class="num" for="aw">Longueur (m)<input id="aw" type="number" min="0.5" max="60" step="0.1" value="3"></label>
+        <label class="num" for="ah">Largeur (m)<input id="ah" type="number" min="0.5" max="60" step="0.1" value="2"></label>
+        <button class="btn" type="submit">Ajouter l’activité</button>
+        <button class="btn" type="button" data-close="fact">Annuler</button>
+      </form>
     </div>
     <aside>
       <div class="card" id="sel"></div>
@@ -146,6 +172,7 @@ const DECO={
  coffre:{n:'Coffre',w:1,h:0.6,d:(w,h)=>`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="2" fill="#8b6b3d" fill-opacity=".55" stroke="${DC}"/><line x1="${-w/2}" x2="${w/2}" y1="${-h/6}" y2="${-h/6}" stroke="#c9a227" stroke-width="2"/><circle cy="${h/8}" r="${Math.max(1.5,Math.min(w,h)/10)}" fill="#c9a227"/>`},
  tente:{n:'Tente',w:3,h:3,d:(w,h)=>`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" fill="#f1e3c8" fill-opacity=".35" stroke="${DC}"/><path d="M${-w/2} ${-h/2}L${w/2} ${h/2}M${w/2} ${-h/2}L${-w/2} ${h/2}" stroke="${DC}" stroke-opacity=".6"/><path d="M${-w/2} ${-h/2}H0V0Z" fill="#9b2c3f" fill-opacity=".35"/><path d="M${w/2} ${h/2}H0V0Z" fill="#9b2c3f" fill-opacity=".35"/>`}
 };
+const GEN=(w,h)=>`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="${DC}" fill-opacity=".22" stroke="${DC}" stroke-dasharray="4 3"/>`;
 const BY=Object.fromEntries(IT.map(i=>[i.id,i])),ACT=IT.filter(i=>i.c!=='rep');
 const REP={forum:{},parvis:{facade:[20,0.75,0],vehicules:[37.5,20.5,0]}};
 const GE={k:'allee',x:40.98,y:22.34,w:5.74,h:5.04,n:'Entrée dégagée'};
@@ -166,7 +193,10 @@ const fmt=n=>(Math.round(n*100)/100).toString().replace('.',',');
 const ZN={forum:'au forum',parvis:'sur le parvis'};
 const other=zk=>zk==='forum'?'parvis':'forum';
 const nrm=r=>{r=((+r%360)+360)%360;return Math.round(r*10)/10};
-let S={zone:'forum',sel:null,loc:{},sz:{},z:{},decos:{},note:'',ro:false};
+let S={zone:'forum',sel:null,loc:{},sz:{},z:{},decos:{},ktypes:{},note:'',ro:false};
+const dtype=t=>DECO[t]||(S.ktypes[t]?{...S.ktypes[t],d:GEN}:null);
+const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,40);
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* géométrie : chaque bloc est un rectangle tourné (polygone de 4 coins) */
 const pip=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
@@ -189,14 +219,14 @@ const hitTabs=s=>TBL.map((t,k)=>k).filter(k=>hitSh(s,TBL[k]));
 
 /* entités : activités, repères et décorations */
 const isDeco=id=>!!S.decos[id];
-const defOf=id=>isDeco(id)?DECO[S.decos[id].t]:BY[id];
+const defOf=id=>{if(!isDeco(id))return BY[id];const d=S.decos[id];return dtype(d.t)||{n:d.n||'Décoration',w:d.w,h:d.h,d:GEN}};
 const nameOf=id=>defOf(id).n;
 const catOf=id=>isDeco(id)?'deco':BY[id].c;
 const zoneOf=id=>isDeco(id)?S.decos[id].z:BY[id].c==='rep'?BY[id].z:S.loc[id]||null;
 const posOf=id=>isDeco(id)?S.decos[id]:(S.z[zoneOf(id)]||{pos:{}}).pos[id];
 const wOf=id=>isDeco(id)?S.decos[id].w:(S.sz[id]||BY[id]).w;
 const hOf=id=>isDeco(id)?S.decos[id].h:(S.sz[id]||BY[id]).h;
-const custom=id=>isDeco(id)?(S.decos[id].w!==DECO[S.decos[id].t].w||S.decos[id].h!==DECO[S.decos[id].t].h):!!S.sz[id];
+const custom=id=>{if(!isDeco(id))return !!S.sz[id];const d=S.decos[id],t=dtype(d.t);return !!t&&(d.w!==t.w||d.h!==t.h)};
 function boxIn(id,zk,p){const zz=S.z[zk];p=p||S.z[zk].pos[id]||posOf(id);return shape(p.fx*zz.L,p.fy*zz.W,wOf(id),hOf(id),p.r||0)}
 const box=id=>boxIn(id,zoneOf(id),posOf(id));
 const idsIn=zk=>IT.filter(i=>i.c==='rep'?i.z===zk:S.loc[i.id]===zk&&S.z[zk].pos[i.id]).map(i=>i.id).concat(Object.keys(S.decos).filter(d=>S.decos[d].z===zk));
@@ -226,16 +256,22 @@ function place(id,zk,near){
   put(best)}
 function applyPreset(zk,pk){const zz=S.z[zk],p=PR[zk][pk];zz.pr=pk;
   IT.filter(i=>i.c==='rep'&&i.z===zk).forEach(i=>{const o=zz.pos[i.id];setPos(zk,i.id,REP[zk][i.id]);if(o)zz.pos[i.id].r=REP[zk][i.id][2]||0});
-  ACT.filter(i=>i.z===zk).forEach(i=>{const l=S.loc[i.id];if(l&&l!==zk)return;const b=p.pos[i.id];if(b){S.loc[i.id]=zk;setPos(zk,i.id,b)}else S.loc[i.id]=null});
-  ACT.filter(i=>i.z!==zk&&S.loc[i.id]===zk&&conflicts(i.id,zk)).forEach(i=>place(i.id,zk))}
+  ACT.filter(i=>i.z===zk&&!i.custom).forEach(i=>{const l=S.loc[i.id];if(l&&l!==zk)return;const b=p.pos[i.id];if(b){S.loc[i.id]=zk;setPos(zk,i.id,b)}else S.loc[i.id]=null});
+  ACT.filter(i=>(i.custom||i.z!==zk)&&S.loc[i.id]===zk&&conflicts(i.id,zk)).forEach(i=>place(i.id,zk))}
 function moveTo(id,zk){S.note='';
   if(isDeco(id)){S.decos[id].z=zk;if(conflicts(id,zk))place(id,zk);S.zone=zk;S.sel=id;return}
   S.loc[id]=zk||null;if(!zk){if(S.sel===id)S.sel=null;return}
   if(conflicts(id,zk))place(id,zk);S.zone=zk;S.sel=id}
-function addDeco(t){const id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),zk=S.zone,zz=cur(),R=Z[zk].real,V=R?RG.view:[0,0,zz.L,zz.W];
-  S.decos[id]={t,z:zk,fx:0.5,fy:0.5,r:0,w:DECO[t].w,h:DECO[t].h};S.note='';
+function addDeco(t){const ty=dtype(t);if(!ty)return null;const id=newId('d'),zk=S.zone,zz=cur(),R=Z[zk].real,V=R?RG.view:[0,0,zz.L,zz.W];
+  S.decos[id]={t,z:zk,fx:0.5,fy:0.5,r:0,w:ty.w,h:ty.h};if(S.ktypes[t])S.decos[id].n=S.ktypes[t].n;S.note='';
   const f=fig.parentElement,vx=V[0]+((f.scrollLeft+f.clientWidth/2-ox)/k-V[0]);place(id,zk,[Math.min(V[0]+V[2]-1,Math.max(V[0]+1,R?vx:V[0]+V[2]/2)),V[1]+V[3]/2]);S.sel=id;return id}
-function dupDeco(id){const d=S.decos[id],nid=addDeco(d.t);Object.assign(S.decos[nid],{w:d.w,h:d.h,r:d.r});place(nid,d.z,[d.fx*S.z[d.z].L+1,d.fy*S.z[d.z].W+1])}
+function dupDeco(id){const d=S.decos[id],nid=addDeco(d.t)||(()=>{const n=newId('d');S.decos[n]={...d};return n})();Object.assign(S.decos[nid],{w:d.w,h:d.h,r:d.r});place(nid,d.z,[d.fx*S.z[d.z].L+1,d.fy*S.z[d.z].W+1])}
+function addKtype(n,w,h){const id=newId('k');S.ktypes[id]={n,w,h};return id}
+function addAct(n,c,w,h){const id=newId('a'),zk=S.zone,a={id,z:zk,n,c,w,h,custom:1};IT.push(a);ACT.push(a);BY[id]=a;S.loc[id]=zk;S.note='';place(id,zk);S.sel=id;return id}
+function dropAct(id){const a=BY[id];if(!a||!a.custom)return;IT.splice(IT.indexOf(a),1);ACT.splice(ACT.indexOf(a),1);delete BY[id];delete S.loc[id];delete S.sz[id];for(const zk in Z)delete S.z[zk].pos[id];if(S.sel===id)S.sel=null}
+function removeAct(id){dropAct(id);if(db&&ready&&!S.ro){for(const c of ['acts','items']){delete last[c+'/'+id];put(c+'/'+id,DEL())}}else saveLocal()}
+function removeKtype(id){delete S.ktypes[id];if(db&&ready&&!S.ro){delete last['ktypes/'+id];put('ktypes/'+id,DEL())}else saveLocal()}
+const DEL=()=>{const b={};Object.defineProperty(b,'__del',{value:true});return b};
 for(const zk in Z){S.z[zk]={L:Z[zk].L,W:Z[zk].W,pr:DEF[zk],pos:{}};ACT.forEach(i=>{const b=seed(zk,i.id);if(b)setPos(zk,i.id,b)})}
 for(const zk in Z)applyPreset(zk,DEF[zk]);
 
@@ -245,19 +281,26 @@ const okLen=(v,m)=>typeof v==='number'&&isFinite(v)&&v>=(m||0.5)&&v<=60;
 const cp=p=>p?{fx:p.fx,fy:p.fy,r:nrm(p.r)}:null;
 function itemBody(id){const s=S.sz[id];return{loc:BY[id].c==='rep'?BY[id].z:(S.loc[id]||null),w:s?s.w:null,h:s?s.h:null,forum:cp(S.z.forum.pos[id]),parvis:cp(S.z.parvis.pos[id])}}
 function zoneBody(zk){const zz=S.z[zk];return Z[zk].real?{pr:zz.pr}:{pr:zz.pr,L:zz.L,W:zz.W}}
-const decoBody=id=>{const d=S.decos[id];return{t:d.t,z:d.z,fx:d.fx,fy:d.fy,r:nrm(d.r),w:d.w,h:d.h}};
-function applyItem(id,d){const i=BY[id];if(!i||!d)return;
+const decoBody=id=>{const d=S.decos[id],b={t:d.t,z:d.z,fx:d.fx,fy:d.fy,r:nrm(d.r),w:d.w,h:d.h};if(d.n)b.n=d.n;return b};
+const actBody=id=>{const a=BY[id];return{n:a.n,c:a.c,z:a.z,w:a.w,h:a.h}};
+const ktBody=id=>{const k=S.ktypes[id];return{n:k.n,w:k.w,h:k.h}};
+const pendingItems={};
+function applyAct(id,d){if(!/^a[a-z0-9]{4,24}$/.test(id)||!d||!cleanName(d.n)||!CAT[d.c]||['deco','rep'].includes(d.c)||!okLen(d.w)||!okLen(d.h))return;
+  let a=BY[id];if(!a){a={id,z:Z[d.z]?d.z:'forum',custom:1};IT.push(a);ACT.push(a);BY[id]=a}
+  Object.assign(a,{n:cleanName(d.n),c:d.c,w:d.w,h:d.h});if(pendingItems[id]){applyItem(id,pendingItems[id]);delete pendingItems[id]}}
+function applyKtype(id,d){if(!/^k[a-z0-9]{4,24}$/.test(id)||!d||!cleanName(d.n)||!okLen(d.w,0.2)||!okLen(d.h,0.2))return;S.ktypes[id]={n:cleanName(d.n),w:d.w,h:d.h}}
+function applyItem(id,d){const i=BY[id];if(!d)return;if(!i){if(/^a[a-z0-9]{4,24}$/.test(id))pendingItems[id]=d;return}
   if(i.c!=='rep'&&(d.loc===null||Z[d.loc]))S.loc[id]=d.loc;
   if(okLen(d.w)&&okLen(d.h))S.sz[id]={w:d.w,h:d.h};else if(d.w===null)delete S.sz[id];
   for(const zk in Z)if(okPos(d[zk]))S.z[zk].pos[id]={fx:d[zk].fx,fy:d[zk].fy,r:nrm(d[zk].r)}}
 function applyZone(zk,d){if(!Z[zk]||!d)return;const zz=S.z[zk];if(PR[zk][d.pr])zz.pr=d.pr;if(!Z[zk].real&&isFinite(d.L)&&isFinite(d.W)){zz.L=Math.min(150,Math.max(5,d.L));zz.W=Math.min(150,Math.max(5,d.W))}}
-function applyDeco(id,d){if(!d||!DECO[d.t]||!Z[d.z]||!okPos(d)||!okLen(d.w,0.2)||!okLen(d.h,0.2)||!/^d[a-z0-9]{4,20}$/.test(id))return;S.decos[id]={t:d.t,z:d.z,fx:d.fx,fy:d.fy,r:nrm(d.r),w:d.w,h:d.h}}
+function applyDeco(id,d){if(!d||!(DECO[d.t]||/^k[a-z0-9]{4,24}$/.test(String(d.t)))||!Z[d.z]||!okPos(d)||!okLen(d.w,0.2)||!okLen(d.h,0.2)||!/^d[a-z0-9]{4,24}$/.test(id))return;S.decos[id]={t:d.t,z:d.z,fx:d.fx,fy:d.fy,r:nrm(d.r),w:d.w,h:d.h};if(cleanName(d.n))S.decos[id].n=cleanName(d.n)}
 let db=null,ready=false,busy=null;const last={},flying={},again={};
 const stab=o=>o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}':JSON.stringify(o);
 IT.forEach(i=>last['items/'+i.id]=stab(itemBody(i.id)));for(const zk in Z)last['zones/'+zk]=stab(zoneBody(zk));
 function status(t,ro){const p=$('status');p.textContent=t;p.classList.toggle('ro',!!ro)}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({zone:S.zone,loc:S.loc,sz:S.sz,z:S.z,decos:S.decos}))}catch(e){}}
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.z||!d.loc)return;for(const zk in Z){const q=d.z[zk];if(q&&PR[zk][q.pr]&&q.pos){for(const id in q.pos)if(BY[id]&&okPos(q.pos[id]))S.z[zk].pos[id]=cp(q.pos[id]);applyZone(zk,{pr:q.pr,L:q.L,W:q.W})}}ACT.forEach(i=>{const l=d.loc[i.id];if(l===null||Z[l])S.loc[i.id]=l});for(const id in d.sz||{})if(BY[id]&&okLen(d.sz[id].w)&&okLen(d.sz[id].h))S.sz[id]=d.sz[id];for(const id in d.decos||{})applyDeco(id,d.decos[id]);if(Z[d.zone])S.zone=d.zone}catch(e){}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({zone:S.zone,loc:S.loc,sz:S.sz,z:S.z,decos:S.decos,ktypes:S.ktypes,acts:Object.fromEntries(ACT.filter(a=>a.custom).map(a=>[a.id,actBody(a.id)]))}))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.z||!d.loc)return;for(const id in d.acts||{})applyAct(id,d.acts[id]);for(const id in d.ktypes||{})applyKtype(id,d.ktypes[id]);for(const zk in Z){const q=d.z[zk];if(q&&PR[zk][q.pr]&&q.pos){for(const id in q.pos)if(BY[id]&&okPos(q.pos[id]))S.z[zk].pos[id]=cp(q.pos[id]);applyZone(zk,{pr:q.pr,L:q.L,W:q.W})}}ACT.forEach(i=>{const l=d.loc[i.id];if(l===null||Z[l])S.loc[i.id]=l});for(const id in d.sz||{})if(BY[id]&&okLen(d.sz[id].w)&&okLen(d.sz[id].h))S.sz[id]=d.sz[id];for(const id in d.decos||{})applyDeco(id,d.decos[id]);if(Z[d.zone])S.zone=d.zone}catch(e){}}
 async function put(path,body){
   if(flying[path]){again[path]=body;return}
   flying[path]=true;let b=body;
@@ -274,18 +317,21 @@ function commit(){
   IT.forEach(i=>{const b=itemBody(i.id),s=stab(b);if(last['items/'+i.id]!==s){last['items/'+i.id]=s;put('items/'+i.id,b)}});
   for(const zk in Z){const b=zoneBody(zk),s=stab(b);if(last['zones/'+zk]!==s){last['zones/'+zk]=s;put('zones/'+zk,b)}}
   for(const id in S.decos){const b=decoBody(id),s=stab(b);if(last['decos/'+id]!==s){last['decos/'+id]=s;put('decos/'+id,b)}}
+  ACT.filter(a=>a.custom).forEach(a=>{const b=actBody(a.id),s=stab(b);if(last['acts/'+a.id]!==s){last['acts/'+a.id]=s;put('acts/'+a.id,b)}});
+  for(const id in S.ktypes){const b=ktBody(id),s=stab(b);if(last['ktypes/'+id]!==s){last['ktypes/'+id]=s;put('ktypes/'+id,b)}}
 }
-function removeDeco(id){delete S.decos[id];if(S.sel===id)S.sel=null;if(db&&ready&&!S.ro){delete last['decos/'+id];const b={};Object.defineProperty(b,'__del',{value:true});put('decos/'+id,b)}else saveLocal()}
+function removeDeco(id){delete S.decos[id];if(S.sel===id)S.sel=null;if(db&&ready&&!S.ro){delete last['decos/'+id];put('decos/'+id,DEL())}else saveLocal()}
 const got={};let timer=null;
 function snapshot(col,apply){return db.collection(col).onSnapshot(sn=>{
   let ch=false;const seen=new Set();
   sn.docs.forEach(d=>{seen.add(d.id);const p=col+'/'+d.id,data=d.data();if(!data)return;const s=stab(data);if(last[p]===s)return;if(busy&&d.id===busy)return;last[p]=s;apply(d.id,data);ch=true});
-  if(col==='decos')for(const id of Object.keys(S.decos))if(!seen.has(id)&&!flying['decos/'+id]&&last['decos/'+id]&&id!==busy){delete S.decos[id];delete last['decos/'+id];if(S.sel===id)S.sel=null;ch=true}
-  if(!sn.metadata.fromCache){got[col]=true;if(got.items&&got.zones&&got.decos&&!ready){ready=true;clearTimeout(timer);status(S.ro?'Lecture seule':'Partagé en direct',S.ro)}}
+  const known=col==='decos'?Object.keys(S.decos):col==='ktypes'?Object.keys(S.ktypes):col==='acts'?ACT.filter(a=>a.custom).map(a=>a.id):[];
+  for(const id of known)if(!seen.has(id)&&!flying[col+'/'+id]&&last[col+'/'+id]&&id!==busy){delete last[col+'/'+id];if(col==='decos'){delete S.decos[id];if(S.sel===id)S.sel=null}else if(col==='ktypes')delete S.ktypes[id];else dropAct(id);ch=true}
+  if(!sn.metadata.fromCache){got[col]=true;if(['items','zones','decos','acts','ktypes'].every(c=>got[c])&&!ready){ready=true;clearTimeout(timer);status(S.ro?'Lecture seule':'Partagé en direct',S.ro)}}
   if(ch)ui(true)},e=>{clearTimeout(timer);if(!ready)status('Partage indisponible, changements gardés ici',true);if(e&&e.code!=='unavailable')fail(e)})}
 /* Base Firebase du projet plan-campagne */
 const FIREBASE={apiKey:"AIzaSyB-OyGl7ataGvIj59Q4PopABQY-wmPuKDE",authDomain:"plan-campagne.firebaseapp.com",projectId:"plan-campagne",storageBucket:"plan-campagne.firebasestorage.app",messagingSenderId:"838976585021",appId:"1:838976585021:web:b74c7b306ee98e32d81954"};
-const COLS={items:'campagne_items',zones:'campagne_zones',decos:'campagne_decos'};
+const COLS={items:'campagne_items',zones:'campagne_zones',decos:'campagne_decos',acts:'campagne_acts',ktypes:'campagne_ktypes'};
 async function getDb(){
   const V='https://www.gstatic.com/firebasejs/10.14.1/';
   const {initializeApp}=await import(V+'firebase-app.js');
@@ -299,7 +345,7 @@ async function getDb(){
   try{db=await getDb()}catch(e){db=null}
   if(!db){db=null;loadLocal();status('Hors ligne, changements gardés dans ce navigateur');ui();return}
   timer=setTimeout(()=>{if(!ready)status('Données pas encore à jour…',true)},10000);
-  snapshot('items',applyItem);snapshot('zones',applyZone);snapshot('decos',applyDeco);
+  snapshot('acts',applyAct);snapshot('ktypes',applyKtype);snapshot('items',applyItem);snapshot('zones',applyZone);snapshot('decos',applyDeco);
 })();
 
 /* contrôle */
@@ -376,15 +422,16 @@ let stale={sel:false,list:false};
 function selCard(){
   const ids=idsIn(S.zone),id=S.sel&&ids.includes(S.sel)?S.sel:null,dis=S.ro?' disabled':'';
   if(!id){$('sel').innerHTML=`<h3>${esc(Z[S.zone].n)}</h3><p class="meta">Clique sur un bloc pour changer sa taille, son angle ou son lieu.</p>`;return}
-  const dc=isDeco(id),rep=!dc&&BY[id].c==='rep',p=posOf(id);
-  $('sel').innerHTML=`<h3>${esc(nameOf(id))}</h3><div class="sizes"><label class="num" for="szw">Longueur (m)<input id="szw" type="number" min="${dc?0.2:0.5}" max="60" step="0.1" value="${fmt(wOf(id)).replace(',','.')}"${dis}></label><label class="num" for="szh">Largeur (m)<input id="szh" type="number" min="${dc?0.2:0.5}" max="60" step="0.1" value="${fmt(hOf(id)).replace(',','.')}"${dis}></label><label class="num" for="sza">Angle (°)<input id="sza" type="number" min="-360" max="360" step="1" value="${nrm(p.r)}"${dis}></label></div>${S.ro?'':`<div class="acts"><button class="btn" type="button" data-act="rot">Pivoter de 90°</button>${rep?'':`<button class="btn" type="button" data-act="move">Passer ${ZN[other(S.zone)]}</button>`}${dc?`<button class="btn" type="button" data-act="dup">Dupliquer</button><button class="btn" type="button" data-act="del">Supprimer</button>`:rep?'':`<button class="btn" type="button" data-act="hide">Masquer</button>`}<button class="btn" type="button" data-act="size" id="szreset"${custom(id)?'':' disabled'}>Taille d’origine</button></div>`}`}
+  const dc=isDeco(id),rep=!dc&&BY[id].c==='rep',cu=!dc&&BY[id].custom,p=posOf(id);
+  $('sel').innerHTML=`<h3>${esc(nameOf(id))}</h3><div class="sizes">${cu?`<label class="num" for="snm">Nom<input id="snm" type="text" maxlength="40" value="${esc(nameOf(id))}"${dis}></label>`:''}<label class="num" for="szw">Longueur (m)<input id="szw" type="number" min="${dc?0.2:0.5}" max="60" step="0.1" value="${fmt(wOf(id)).replace(',','.')}"${dis}></label><label class="num" for="szh">Largeur (m)<input id="szh" type="number" min="${dc?0.2:0.5}" max="60" step="0.1" value="${fmt(hOf(id)).replace(',','.')}"${dis}></label><label class="num" for="sza">Angle (°)<input id="sza" type="number" min="-360" max="360" step="1" value="${nrm(p.r)}"${dis}></label></div>${S.ro?'':`<div class="acts"><button class="btn" type="button" data-act="rot">Pivoter de 90°</button>${rep?'':`<button class="btn" type="button" data-act="move">Passer ${ZN[other(S.zone)]}</button>`}${dc?`<button class="btn" type="button" data-act="dup">Dupliquer</button><button class="btn" type="button" data-act="del">Supprimer</button>`:rep?'':`<button class="btn" type="button" data-act="hide">Masquer</button>${cu?`<button class="btn" type="button" data-act="adel">Supprimer l’activité</button>`:''}`}<button class="btn" type="button" data-act="size" id="szreset"${custom(id)?'':' disabled'}>Taille d’origine</button></div>`}`}
 function side(remote){
   if(remote&&inside('sel'))stale.sel=true;else{stale.sel=false;selCard()}
   checksCard();
   const dis=S.ro?' disabled':'';
   if(remote&&inside('list'))stale.list=true;
-  else{stale.list=false;$('list').innerHTML=ACT.map(a=>{const l=S.loc[a.id]||'';return `<div class="row${l?'':' out'}"><span class="dot" style="--c:${CAT[a.c].c}"></span><label for="loc-${a.id}">${esc(a.n)}</label><span class="sz" id="sz-${a.id}">${fmt(wOf(a.id))} × ${fmt(hOf(a.id))} m</span><select id="loc-${a.id}" data-loc="${a.id}"${dis}><option value="forum"${l==='forum'?' selected':''}>Forum</option><option value="parvis"${l==='parvis'?' selected':''}>Parvis</option><option value=""${l?'':' selected'}>Masqué</option></select></div>`}).join('')}
-  $('decos').innerHTML=Object.keys(DECO).map(t=>`<button type="button" data-deco="${t}"${dis}>+ ${esc(DECO[t].n)}</button>`).join('');
+  else{stale.list=false;$('list').innerHTML=ACT.map(a=>{const l=S.loc[a.id]||'';return `<div class="row${l?'':' out'}"><span class="dot" style="--c:${CAT[a.c].c}"></span><label for="loc-${a.id}">${esc(a.n)}</label><span class="sz" id="sz-${a.id}">${fmt(wOf(a.id))} × ${fmt(hOf(a.id))} m</span><select id="loc-${a.id}" data-loc="${a.id}"${dis}><option value="forum"${l==='forum'?' selected':''}>Forum</option><option value="parvis"${l==='parvis'?' selected':''}>Parvis</option><option value=""${l?'':' selected'}>Masqué</option></select>${a.custom&&!S.ro?`<button type="button" class="x" data-adel="${a.id}" aria-label="Supprimer ${esc(a.n)}">×</button>`:''}</div>`}).join('')}
+  $('decos').innerHTML=Object.keys(DECO).map(t=>`<button type="button" data-deco="${t}"${dis}>+ ${esc(DECO[t].n)}</button>`).join('')+Object.keys(S.ktypes).map(t=>`<span class="kchip"><button type="button" data-deco="${t}"${dis}>+ ${esc(S.ktypes[t].n)}</button>${S.ro?'':`<button type="button" data-kdel="${t}" aria-label="Retirer le bouton ${esc(S.ktypes[t].n)}">×</button>`}</span>`).join('')+(S.ro?'':`<button type="button" class="new" id="newdeco">+ Nouvelle déco</button>`);
+  $('newact').disabled=S.ro;
 }
 function checksCard(){const ck=checks(S.zone),R=Z[S.zone].real;
   $('checks').innerHTML=`<h3>Contrôle</h3>${S.note?`<p class="warn">${esc(S.note)}</p>`:''}`+(ck.msg.length?`<p class="warn">${ck.msg.length} point${ck.msg.length>1?'s':''} à régler</p><ul>${ck.msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:`<p class="ok">${R?'Aucun mur, banc ni poteau touché, aucune allée bloquée.':'Aucun chevauchement, rien ne déborde.'}</p>`)+(ck.nt?`<p><b>${ck.nt} table${ck.nt>1?'s':''} à déplacer</b></p><ul class="meta">${ck.soft.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'');
@@ -409,23 +456,35 @@ document.addEventListener('click',e=>{
   const z=e.target.closest('[data-zone]');if(z){S.zone=z.dataset.zone;S.sel=null;S.note='';if(!db)saveLocal();ui();return}
   if(S.ro)return;
   const dk=e.target.closest('[data-deco]');if(dk){addDeco(dk.dataset.deco);done();return}
+  const kd=e.target.closest('[data-kdel]');if(kd){removeKtype(kd.dataset.kdel);done();return}
+  const ad=e.target.closest('[data-adel]');if(ad){removeAct(ad.dataset.adel);done();return}
+  if(e.target.closest('#newdeco')){const f=$('fdeco');f.hidden=!f.hidden;if(!f.hidden)$('dn').focus();return}
+  if(e.target.closest('#newact')){const f=$('fact');f.hidden=!f.hidden;if(!f.hidden)$('an').focus();return}
+  const cl=e.target.closest('[data-close]');if(cl){$(cl.dataset.close).hidden=true;return}
   const p=e.target.closest('[data-pr]');if(p){S.note='';applyPreset(S.zone,p.dataset.pr);S.sel=null;done();return}
   const a=e.target.closest('[data-act]');if(a&&S.sel){const id=S.sel,act=a.dataset.act,q=posOf(id);S.note='';
     if(act==='rot')q.r=nrm(q.r+90);
-    else if(act==='size'){if(isDeco(id)){const d=S.decos[id];d.w=DECO[d.t].w;d.h=DECO[d.t].h}else delete S.sz[id]}
+    else if(act==='size'){if(isDeco(id)){const d=S.decos[id],t=dtype(d.t);if(t){d.w=t.w;d.h=t.h}}else delete S.sz[id]}
     else if(act==='del')removeDeco(id);
+    else if(act==='adel')removeAct(id);
     else if(act==='dup')dupDeco(id);
     else moveTo(id,act==='move'?other(S.zone):null);
     done();return}
 });
 function setSize(id,w,h){if(isDeco(id)){if(okLen(w,0.2)&&okLen(h,0.2)){S.decos[id].w=w;S.decos[id].h=h}return}const i=BY[id];if(!okLen(w)||!okLen(h))return;S.sz[id]={w,h};if(Math.abs(w-i.w)<1e-9&&Math.abs(h-i.h)<1e-9)delete S.sz[id]}
-document.addEventListener('input',e=>{const t=e.target;if(!S.sel||S.ro)return;const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;
+const num=(id,m,d)=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?Math.min(60,Math.max(m,Math.round(v*100)/100)):d};
+document.addEventListener('submit',e=>{const f=e.target;if(!f.classList||!f.classList.contains('newf'))return;e.preventDefault();if(S.ro)return;
+  if(f.id==='fdeco'){const n=cleanName($('dn').value);if(!n)return;const t=addKtype(n,num('dw',0.2,1),num('dh',0.2,1));addDeco(t)}
+  else{const n=cleanName($('an').value);if(!n)return;addAct(n,$('ac').value,num('aw',0.5,3),num('ah',0.5,2))}
+  f.reset();f.hidden=true;done();fig.scrollIntoView({block:'nearest',behavior:'smooth'})});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='snm'&&S.sel&&BY[S.sel]&&BY[S.sel].custom&&!S.ro){const n=cleanName(t.value);if(n){BY[S.sel].n=n;draw()}return}if(!S.sel||S.ro)return;const v=parseFloat(String(t.value).replace(',','.'));if(!isFinite(v))return;
   if(t.id==='szw'||t.id==='szh'){setSize(S.sel,t.id==='szw'?Math.round(v*100)/100:wOf(S.sel),t.id==='szh'?Math.round(v*100)/100:hOf(S.sel));liveRefresh()}
   if(t.id==='sza'){posOf(S.sel).r=nrm(v);liveRefresh()}});
 document.addEventListener('change',e=>{
   const t=e.target;if(S.ro)return;
   if(t.dataset&&t.dataset.loc){moveTo(t.dataset.loc,t.value);done();if(t.value)fig.scrollIntoView({block:'nearest',behavior:'smooth'})}
   if(t.id==='szw'||t.id==='szh'||t.id==='sza'){commit();checksCard();draw()}
+  if(t.id==='snm'&&S.sel&&BY[S.sel]){commit();const id=S.sel,l=document.querySelector(`label[for="loc-${id}"]`);if(l)l.textContent=BY[id].n;const h=document.querySelector('#sel h3');if(h)h.textContent=BY[id].n;draw()}
   if(t.id==='dimL'||t.id==='dimW'){cur()[t.id==='dimL'?'L':'W']=Math.min(150,Math.max(5,parseFloat(String(t.value).replace(',','.'))||0));done()}
 });
 $('reset').addEventListener('click',()=>{if(S.ro)return;S.note='';applyPreset(S.zone,cur().pr);S.sel=null;done()});
