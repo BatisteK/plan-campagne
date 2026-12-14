@@ -101,6 +101,7 @@ aside{display:grid;gap:14px}
     <div class="seg" role="group" aria-label="Lieu" id="zones"></div>
     <div class="chips" id="presets" role="group" aria-label="Mise en place"></div>
     <button class="btn" id="reset" type="button">Revenir à la mise en place</button>
+    <button class="btn" id="export" type="button">Exporter en image</button>
     <div class="dims">
       <label class="num" for="dimL">Longueur (m)<input id="dimL" type="number" min="5" max="150" step="0.5"></label>
       <label class="num" for="dimW">Largeur (m)<input id="dimW" type="number" min="5" max="150" step="0.5"></label>
@@ -175,11 +176,11 @@ const DECO={
 const GEN=(w,h)=>`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="4" fill="${DC}" fill-opacity=".22" stroke="${DC}" stroke-dasharray="4 3"/>`;
 const BY=Object.fromEntries(IT.map(i=>[i.id,i])),ACT=IT.filter(i=>i.c!=='rep');
 const REP={forum:{},parvis:{facade:[20,0.75,0],vehicules:[37.5,20.5,0]}};
-const GE={k:'allee',x:40.98,y:22.34,w:5.74,h:5.04,n:'Entrée dégagée'};
+const GE={k:'allee',x:40.98,y:23.88,w:5.74,h:3.5,n:'Entrée dégagée'};
 const CAL={degust:[51.23,24.82],blind:[25.41,24.59],enigmes:[48.03,26.64],crieur:[30.33,22.54]};
 const PR={
 forum:{
- libre:{n:'Centre dégagé',pos:{epee:[49.43,9.24],...CAL},g:[{k:'allee',x:39.34,y:13.11,w:9.02,h:8.61,n:'Centre à garder libre'},GE]},
+ libre:{n:'Centre dégagé',pos:{epee:[49.43,9.24],...CAL},g:[GE]},
  epee:{n:'Épée au centre',pos:{epee:[43.77,17.54],...CAL},g:[{k:'pub',x:38.93,y:13.52,w:9.84,h:8.2,n:'Public autour de l’arène'},GE]},
  joute:{n:'Jour de la joute',pos:{joute:[43.77,17.54],epee:[49.43,9.24],...CAL},g:[{k:'allee',x:35.16,y:15.57,w:4.51,h:6.56,n:'Passage ouest'},GE]}},
 parvis:{
@@ -519,6 +520,32 @@ svg.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')q.fx-=st/zz.L;else if(e.key==='ArrowRight')q.fx+=st/zz.L;else if(e.key==='ArrowUp')q.fy-=st/zz.W;else if(e.key==='ArrowDown')q.fy+=st/zz.W;else if(e.key==='r'||e.key==='R')q.r=nrm(q.r+(e.shiftKey?-15:15));else if((e.key==='Delete'||e.key==='Backspace')&&isDeco(id)){removeDeco(id);clearTimeout(kt);done();return}else h=false;
   if(h){e.preventDefault();clearTimeout(kt);kt=setTimeout(commit,500);side();draw();const g=svg.querySelector(`[data-id="${id}"]`);if(g)g.focus({preventScroll:true})}
 });
+/* export en image */
+const LIGHT={'--bg':'#fbf7f1','--ink':'#22161a','--muted':'#6b5853','--bord':'#6b1e2e','--gold':'#a87a1f','--panel':'#f3e8da','--line':'#dccab4','--floor':'#ffffff','--warn':'#c62828'};
+let bgData=null;
+async function bgURL(){if(bgData)return bgData;const b=await (await fetch(RG.img)).blob();bgData=await new Promise((ok,ko)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=ko;f.readAsDataURL(b)});return bgData}
+const dlA=(name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
+async function saveFile(name,blob){dlA(name,blob)}
+async function exportImage(){
+  const btn=$('export'),old=btn.textContent,keep=S.sel;btn.disabled=true;btn.textContent='Export en cours…';
+  try{
+    S.sel=null;draw();const W=fig.clientWidth,H=fig.clientHeight;let x=svg.innerHTML;S.sel=keep;draw();
+    if(Z[S.zone].real)x=x.replace(`href="${RG.img}"`,`href="${await bgURL()}"`);
+    x=x.replace(/var\((--[a-z]+)\)/g,(m,v)=>LIGHT[v]||'#000000');
+    const head=56,sc=Math.min(3,Math.max(2,2400/W)),title=`Plan EIGS’Calibur · ${Z[S.zone].n} · ${PR[S.zone][cur().pr].n}`;
+    const src=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style>text{font-family:Inter,Arial,sans-serif;paint-order:stroke;stroke:#ffffff;stroke-width:3px}</style><rect width="${W}" height="${H}" fill="${LIGHT['--panel']}"/>${x}</svg>`;
+    const img=new Image();await new Promise((ok,ko)=>{img.onload=ok;img.onerror=()=>ko(new Error('svg'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src)});
+    const c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round((H+head)*sc);const g=c.getContext('2d');g.scale(sc,sc);
+    g.fillStyle=LIGHT['--panel'];g.fillRect(0,0,W,H+head);g.fillStyle='#6b1e2e';g.fillRect(0,0,W,head-6);g.fillStyle='#c9a227';g.fillRect(0,head-6,W,4);
+    g.fillStyle='#fbefe6';g.textBaseline='middle';g.font='700 22px Georgia, serif';g.fillText(title,16,(head-6)/2);
+    g.font='14px Arial, sans-serif';g.textAlign='right';g.fillText(new Date().toLocaleDateString('fr-FR'),W-16,(head-6)/2);g.textAlign='left';
+    g.drawImage(img,0,head,W,H);
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));if(!blob)throw new Error('blob');
+    await saveFile(`Plan EIGSCalibur ${Z[S.zone].n} ${PR[S.zone][cur().pr].n}.png`,blob);
+  }catch(e){S.sel=keep;if(!(e&&e.code==='declined')){S.note='L’export de l’image n’a pas marché sur ce navigateur.';checksCard()}}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+$('export').addEventListener('click',exportImage);
 ui();
 }
 </script>
