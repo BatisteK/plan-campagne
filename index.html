@@ -208,7 +208,8 @@ function applyItem(id,d){const i=BY[id];if(!i||!d)return;
   for(const zk in Z)if(okPos(d[zk]))S.z[zk].pos[id]={fx:d[zk].fx,fy:d[zk].fy,r:d[zk].r}}
 function applyZone(zk,d){if(!Z[zk]||!d)return;const zz=S.z[zk];if(PR[zk][d.pr])zz.pr=d.pr;if(!Z[zk].real&&isFinite(d.L)&&isFinite(d.W)){zz.L=Math.min(150,Math.max(5,d.L));zz.W=Math.min(150,Math.max(5,d.W))}}
 let db=null,ready=false,busy=null;const last={},flying={},again={};
-IT.forEach(i=>last['items/'+i.id]=JSON.stringify(itemBody(i.id)));for(const zk in Z)last['zones/'+zk]=JSON.stringify(zoneBody(zk));
+const stab=o=>o&&typeof o==='object'?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stab(o[k])).join(',')+'}':JSON.stringify(o);
+IT.forEach(i=>last['items/'+i.id]=stab(itemBody(i.id)));for(const zk in Z)last['zones/'+zk]=stab(zoneBody(zk));
 function status(t,ro){const p=$('status');p.textContent=t;p.classList.toggle('ro',!!ro)}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({zone:S.zone,loc:S.loc,sz:S.sz,z:S.z}))}catch(e){}}
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.z||!d.loc)return;for(const zk in Z){const q=d.z[zk];if(q&&PR[zk][q.pr]&&q.pos){for(const id in q.pos)if(BY[id]&&okPos(q.pos[id]))S.z[zk].pos[id]=q.pos[id];applyZone(zk,{pr:q.pr,L:q.L,W:q.W})}}ACT.forEach(i=>{const l=d.loc[i.id];if(l===null||Z[l])S.loc[i.id]=l});for(const id in d.sz||{})if(BY[id]&&okLen(d.sz[id].w)&&okLen(d.sz[id].h))S.sz[id]=d.sz[id];if(Z[d.zone])S.zone=d.zone}catch(e){}}
@@ -224,11 +225,11 @@ function fail(e){const c=e&&e.code;if(c==='permission-denied'){S.ro=true;status(
 function commit(){
   if(!db||!ready){saveLocal();return}
   if(S.ro)return;
-  IT.forEach(i=>{const b=itemBody(i.id),s=JSON.stringify(b);if(last['items/'+i.id]!==s){last['items/'+i.id]=s;put('items/'+i.id,b)}});
-  for(const zk in Z){const b=zoneBody(zk),s=JSON.stringify(b);if(last['zones/'+zk]!==s){last['zones/'+zk]=s;put('zones/'+zk,b)}}
+  IT.forEach(i=>{const b=itemBody(i.id),s=stab(b);if(last['items/'+i.id]!==s){last['items/'+i.id]=s;put('items/'+i.id,b)}});
+  for(const zk in Z){const b=zoneBody(zk),s=stab(b);if(last['zones/'+zk]!==s){last['zones/'+zk]=s;put('zones/'+zk,b)}}
 }
 function snapshot(col,apply){return db.collection(col).onSnapshot(sn=>{
-  let ch=false;sn.docs.forEach(d=>{const p=col+'/'+d.id,data=d.data();if(!data)return;const s=JSON.stringify(data);if(last[p]===s)return;if(busy&&col==='items'&&d.id===busy)return;last[p]=s;apply(d.id,data);ch=true});
+  let ch=false;sn.docs.forEach(d=>{const p=col+'/'+d.id,data=d.data();if(!data)return;const s=stab(data);if(last[p]===s)return;if(busy&&col==='items'&&d.id===busy)return;last[p]=s;apply(d.id,data);ch=true});
   if(!sn.metadata.fromCache){got[col]=true;if(got.items&&got.zones&&!ready){ready=true;clearTimeout(timer);status(S.ro?'Lecture seule':'Partagé en direct',S.ro)}}
   if(ch)ui(true)},e=>{clearTimeout(timer);if(!ready)status('Partage indisponible, changements gardés ici',true);if(e&&e.code!=='unavailable')fail(e)})}
 const got={};let timer=null;
@@ -294,7 +295,9 @@ function draw(){
   const sx=ox+V[0]*k,sy=oy+(V[1]+V[3])*k+18;
   s+=`<line x1="${sx}" y1="${sy}" x2="${sx+5*k}" y2="${sy}" stroke="var(--ink)" stroke-width="3"/><text x="${sx+5*k+8}" y="${sy+4}" font-size="13" fill="var(--muted)">5 m</text>`;
   if(R)s+=`<text x="${sx+V[2]*k}" y="${sy+4}" text-anchor="end" font-size="13" fill="var(--muted)">Plan d’architecte à l’échelle</text>`;
+  const fa=document.activeElement,fid=fa&&svg.contains(fa)&&fa.dataset?fa.dataset.id:null;
   svg.innerHTML=s;
+  if(fid){const g=svg.querySelector(`[data-id="${fid}"]`);if(g)g.focus({preventScroll:true})}
 }
 function itemSvg(i,zz,bad){
   const b=box(i,zz),p=zz.pos[i.id],col=CAT[i.c].c,rep=i.c==='rep',fo=rep?0.1:Z[S.zone].real?0.3:0.16,W0=iw(i),H0=ih(i),w=W0*k,h=H0*k,fx=W0/i.w,fy=H0/i.h;let ex='';
