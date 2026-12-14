@@ -232,8 +232,8 @@ function snapshot(col,apply){return db.collection(col).onSnapshot(sn=>{
   if(!sn.metadata.fromCache){got[col]=true;if(got.items&&got.zones&&!ready){ready=true;clearTimeout(timer);status(S.ro?'Lecture seule':'Partagé en direct',S.ro)}}
   if(ch)ui(true)},e=>{clearTimeout(timer);if(!ready)status('Partage indisponible, changements gardés ici',true);if(e&&e.code!=='unavailable')fail(e)})}
 const got={};let timer=null;
-/* Base Firebase du plan du forum, dans des collections à part (campagne_items, campagne_zones) */
-const FIREBASE={apiKey:"AIzaSyDCpFLL9uhuf3toQd-KyrYXJ9fKd7zrJhY",authDomain:"plan-forum.firebaseapp.com",projectId:"plan-forum",storageBucket:"plan-forum.firebasestorage.app",messagingSenderId:"995560240726",appId:"1:995560240726:web:1293b10a98be8006e1adf7"};
+/* Base Firebase du projet plan-campagne (collections campagne_items et campagne_zones) */
+const FIREBASE={apiKey:"AIzaSyB-OyGl7ataGvIj59Q4PopABQY-wmPuKDE",authDomain:"plan-campagne.firebaseapp.com",projectId:"plan-campagne",storageBucket:"plan-campagne.firebasestorage.app",messagingSenderId:"838976585021",appId:"1:838976585021:web:b74c7b306ee98e32d81954"};
 const COLS={items:'campagne_items',zones:'campagne_zones'};
 async function firebaseDb(){
   const V='https://www.gstatic.com/firebasejs/10.14.1/';
